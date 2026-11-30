@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { HEALTH_DISCLAIMER, kgToLb, lbToKg } from "@/utility/health";
 import { signOutAction } from "@/app/auth/actions";
 import { clearUserDrafts } from "@/services/draftStore";
+import { clearUserGroceryViews } from "@/services/groceryViewStorage";
 import { buildAccountExportZip } from "@/utility/exportBundle";
 import { WeekStartSettings } from "@/components/WeekStartSettings";
 import { CookingGroupSettings } from "@/components/cooking/CookingGroupSettings";
@@ -127,6 +128,7 @@ export default function SettingsPage() {
     const deleted = await actions.deleteAccount();
     setDeleting(false);
     if (deleted) {
+      clearUserGroceryViews(snapshot.userId);
       try {
         for (const key of Object.keys(window.localStorage)) {
           if (key.startsWith("calicoach:draft:v1:") && key.includes(encodeURIComponent(snapshot.userId))) {

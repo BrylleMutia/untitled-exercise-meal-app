@@ -52,7 +52,7 @@ setup("prepare two fresh local authenticated fixtures", async ({ browser }) => {
           await page.goto("/grocery");
           const fixtureName = "E2E Private Fixture A";
           await page.getByRole("combobox", { name: "Extra grocery item name" }).fill(fixtureName);
-          await page.getByRole("button", { name: "Add custom grocery item" }).click();
+          await page.getByRole("button", { name: "Add to list" }).click();
           await expect(page.getByRole("listitem", { name: fixtureName, exact: true })).toBeVisible();
         }
         await writeStorageState(context, path.join(authDirectory, states[index]));

@@ -15,9 +15,9 @@ import { safeRecipeReference } from "@/utility/recipeEditor";
 import { formatCookingMeasurement } from "@/utility/cookingMeasurement";
 import type { Food, Meal } from "@/types/domain";
 
-export function RecipeOverview({ meal, foods, returnFocus, onClose, onEdit, editLabel = "Edit", sharedBy, error, pending = false }: {
+export function RecipeOverview({ meal, foods, returnFocus, onClose, onEdit, editLabel = "Edit", sharedBy, error, pending = false, readOnlyNote }: {
   meal: Meal; foods: Food[]; returnFocus: RefObject<HTMLElement | null>;
-  onClose: () => void; onEdit?: () => void; editLabel?: string; sharedBy?: string; error?: string; pending?: boolean;
+  onClose: () => void; onEdit?: () => void; editLabel?: string; sharedBy?: string; error?: string; pending?: boolean; readOnlyNote?: string;
 }) {
   const [tab, setTab] = useState<RecipeTab>("details");
   const displayIngredients = meal.cookingIngredients?.map(item => ({ foodId: item.foodId ?? "", servings: item.nutritionServings ?? 0, cookingMeasurement: item.cookingMeasurement })) ?? meal.ingredients;
@@ -41,7 +41,7 @@ export function RecipeOverview({ meal, foods, returnFocus, onClose, onEdit, edit
         <RecipeCover image={meal.image} name={meal.name} />
         <h3 className="max-w-full break-words text-2xl font-extrabold leading-tight">{meal.name}</h3>
       </div>
-      {!onEdit ? <p className="text-sm text-ink-soft">Read-only recipe details. Recipe quantities and per-serving nutrition may differ from the portion saved in your food log. Your logged values remain as recorded.</p> : null}
+      {!onEdit ? <p className="text-sm text-ink-soft">{readOnlyNote ?? "Read-only recipe details. Recipe quantities and per-serving nutrition may differ from the portion saved in your food log. Your logged values remain as recorded."}</p> : null}
       <RecipeTabs active={tab} onChange={setTab} panels={{
         ingredients: <div className="grid min-w-0 gap-4">
           <h3 className="text-sm font-extrabold">For the whole recipe</h3>
