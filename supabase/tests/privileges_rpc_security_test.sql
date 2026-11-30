@@ -151,7 +151,7 @@ select is((
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef
-), 69, 'only the deliberate public mutation wrappers and read RPCs are SECURITY DEFINER');
+), 70, 'only the deliberate public mutation wrappers and read RPCs are SECURITY DEFINER');
 
 select is((
   select count(*)::int

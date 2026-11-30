@@ -2240,6 +2240,10 @@ export type Database = {
         Args: { p_group_id?: string; p_query: string }
         Returns: Json
       }
+      get_grocery_recipe_sources: {
+        Args: { p_item_id: string; p_shared: boolean; p_week_of: string }
+        Returns: Json
+      }
       get_grocery_sharing_status: { Args: never; Returns: Json }
       get_group_planning_context: {
         Args: { p_actor: string; p_input: Json }
