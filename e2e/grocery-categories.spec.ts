@@ -115,11 +115,13 @@ test("shared Grocery opens recipe details in place and loads read-only item sour
 
     const row = page.getByRole("listitem", { name: generatedItem.name, exact: true }).and(page.locator(`[data-grocery-item="${generatedItem.id}"]`));
     await expect(row.getByText("Recipes using this item", { exact: true })).toHaveCount(0);
-    await page.route("**/rest/v1/rpc/get_grocery_recipe_sources", route => route.abort(), { times: 1 });
+    const sourcesRpc = "**/rest/v1/rpc/get_grocery_recipe_sources";
+    await page.route(sourcesRpc, route => route.abort());
     await row.getByRole("button", { name: `Edit quantity for ${generatedItem.name}` }).click();
     const quantity = row.getByRole("textbox", { name: `Quantity for ${generatedItem.name}` });
     await quantity.fill("42");
     await expect(row.getByRole("alert")).toContainText("Recipe sources could not be loaded.");
+    await page.unroute(sourcesRpc);
     await row.getByRole("button", { name: "Retry recipe sources" }).click();
     await expect(row.getByRole("list", { name: "Recipes using this item" })).toHaveText(recipe.name);
     await expect(quantity).toHaveValue("42");
@@ -127,11 +129,13 @@ test("shared Grocery opens recipe details in place and loads read-only item sour
     await expect(row.getByRole("list", { name: "Recipes using this item" })).toHaveCount(0);
 
     const groceryUrl = page.url();
-    await page.route("**/rest/v1/rpc/get_cooking_recipe", route => route.abort(), { times: 1 });
+    const recipeRpc = "**/rest/v1/rpc/get_cooking_recipe";
+    await page.route(recipeRpc, route => route.abort());
     await summaryToggle.click();
     await recipeButton.click();
     const details = page.getByRole("dialog", { name: "Recipe overview" });
     await expect(details.getByRole("alert")).toContainText("Recipe unavailable");
+    await page.unroute(recipeRpc);
     await expect(page).toHaveURL(groceryUrl);
     await details.getByRole("button", { name: "Retry recipe", exact: true }).click();
     await expect(details.getByRole("heading", { name: recipe.name, exact: true })).toBeVisible();

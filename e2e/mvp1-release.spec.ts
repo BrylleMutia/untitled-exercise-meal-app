@@ -2919,7 +2919,7 @@ test.describe("MVP-1 release browser gate", () => {
     try {
       await userBPage.goto("/grocery");
       await expect(userBPage.getByText("E2E Private Fixture A")).not.toBeVisible();
-      await expect(userBPage.getByRole("heading", { name: "Grocery" })).toBeVisible();
+      await expect(userBPage.getByRole("heading", { name: "Grocery", level: 1, exact: true })).toBeVisible();
     } finally {
       await userBContext.close();
     }
