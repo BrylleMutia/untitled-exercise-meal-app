@@ -2042,6 +2042,16 @@ A focused authenticated get_grocery_category_preferences RPC returns scoped name
 
 Existing personal add/quantity and shared grocery transactions accept optional category/preference intents, validate manual provenance and enum values, and save item changes and corrections atomically. Preference writes check captured revisions under scope/name locks; list/calendar revisions, group locks and retry receipts remain authoritative. Receipts retain saved items and prior categories for feedback. Automatic acceptance does not teach preferences. Recovered drafts retain explicit intents; late focused reads cannot replace them. Existing row categories survive refresh and transfer without backfill.
 
+Grocery filter and sort preferences are presentation state. The shared list view derives sections from the authoritative week read model without modifying it. Versioned browser-storage keys scope preferences by account, canonical week start, and personal or group list identity. There is no expiration. Reset clears the active key, confirmed account deletion clears that account's keys, and unavailable storage falls back to in-memory preferences for the current visit.
+
+Grocery Edit loads recipe names through the read-only `get_grocery_recipe_sources`
+RPC. The lookup matches authoritative ingredient identities in the selected week.
+Group sources use saved recipe snapshots and current membership. Transferred
+sources also require a matching receipt and active sharing consent. Grocery
+saves and local quantity drafts contain no recipe-source data. The shared
+generation card reads saved counts from the group week and opens current recipe
+details in a Grocery modal through the existing membership-authorized recipe reader.
+
 Grocery category rollout verified on 2026-10-31: forward migration
 `20261031010836_grocery_extra_categories.sql` was applied after a clean local
 reset, 1,542 database assertions across 48 files, 37 authenticated repository

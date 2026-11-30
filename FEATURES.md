@@ -1149,6 +1149,18 @@ Required behavior:
 - Remove items
 - Keep checked state when the list is reopened
 
+Personal and shared lists offer Filter and sort. Users can search by item name,
+filter by checked status, select categories, and filter by generated or manually
+added origin. Categories stay grouped in their usual order. Within each category,
+users can choose list order, A–Z, Z–A, or unchecked first. Each account's applied
+view is remembered for the selected week and list on this browser until reset.
+Filtering never changes list items, generated quantities, or recorded spending.
+
+Editing a generated item shows its contributing recipes for that week. Recipe
+names are read-only, and one item may list several recipes. Shared Grocery shows
+the selected week's latest saved generation in a collapsed card below the list header.
+Selecting an available recipe opens its current details in a modal on Grocery.
+
 The current grocery list must update after every saved user edit that affects
 it, including a planned meal replacement, serving change, recipe ingredient
 change, grocery quantity edit, item removal, or custom-item addition. Store the
