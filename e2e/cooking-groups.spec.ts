@@ -35,7 +35,7 @@ test("cooking group connects two accounts, previews, saves, and delivers one sha
   try {
     await pa.goto("/grocery");
     await pa.getByLabel("Extra grocery item name", { exact: true }).fill("Alice private tea");
-    await pa.getByRole("button", { name: "Add custom grocery item", exact: true }).click();
+    await pa.getByRole("button", { name: "Add to list", exact: true }).click();
     await expect(pa.getByRole("listitem", { name: "Alice private tea", exact: true })).toBeVisible();
     await pa.getByRole("button", { name: "Edit total amount", exact: true }).click();
     await pa.getByRole("textbox", { name: /Total amount \(PHP\)/ }).fill("0");
@@ -353,7 +353,7 @@ test("cooking group connects two accounts, previews, saves, and delivers one sha
     await expect(sharedGroceries.getByLabel("Extra grocery item", { exact: true })).toHaveValue("Bea shared draft");
     await expect(pb.getByRole("listitem", { name: "Alice private tea", exact: true })).toHaveCount(0);
     await sharedGroceries.getByLabel("Extra grocery item", { exact: true }).fill("Shared limes");
-    await sharedGroceries.getByRole("button", { name: "Add extra item", exact: true }).click();
+    await sharedGroceries.getByRole("button", { name: "Add to list", exact: true }).click();
     const limes = pb.getByRole("listitem", { name: "Shared limes", exact: true });
     await limes.getByRole("button", { name: "Edit quantity for Shared limes", exact: true }).click();
     await limes.getByLabel("Quantity for Shared limes", { exact: true }).fill("2.5");

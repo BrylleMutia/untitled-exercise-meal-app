@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import type { IngredientConversionCandidate } from "@/types/backend";
+import type { GroceryRecipeSource, IngredientConversionCandidate } from "@/types/backend";
 import { createClient } from "@/lib/supabase/client";
 import { createSupabaseRepository } from "@/services/supabaseRepository";
 import { reviewedMealValidationError } from "@/utility/reviewedMealValidation";
@@ -71,6 +71,7 @@ export interface AppActions {
   loadRecipeCardMetadata(asOfDate: string): Promise<RecipeCardReadModel>;
   loadGroceryNameSuggestions(query: string, groupId?: string): Promise<import("@/types/grocerySuggestions").GroceryNameHistoryCandidate[]>;
   loadGroceryCategoryPreferences(groupId?: string): Promise<GroceryCategoryPreference[]>;
+  loadGroceryRecipeSources(weekOf: string, itemId: string, shared: boolean): Promise<GroceryRecipeSource[]>;
   loadIngredientConversions(foodIds: string[]): Promise<IngredientConversionCandidate[]>;
   setRecipeFavorite(input: SetRecipeFavoriteInput): Promise<RecipeCardReadModel>;
   saveCustomWorkout(id: string, expectedVersion: number, definition: CustomWorkoutDefinition): Promise<boolean>;
@@ -487,6 +488,10 @@ export function AppProvider({
       async loadGroceryCategoryPreferences(groupId) {
         if (!repository) throw new Error("Sign in to load saved categories.");
         return repository.loadGroceryCategoryPreferences(groupId);
+      },
+      async loadGroceryRecipeSources(weekOf, itemId, shared) {
+        if (!repository) throw new Error("Sign in to read recipe sources.");
+        return repository.loadGroceryRecipeSources(weekOf, itemId, shared);
       },
       async loadIngredientConversions(foodIds) {
         if (!repository) throw new Error("Sign in to load saved conversions.");

@@ -59,6 +59,7 @@ export interface SnapshotRepository {
   loadRecipeCardMetadata(asOfDate: string): Promise<RecipeCardReadModel>;
   loadGroceryNameSuggestions(query: string, groupId?: string): Promise<import("@/types/grocerySuggestions").GroceryNameHistoryCandidate[]>;
   loadGroceryCategoryPreferences(groupId?: string): Promise<import("@/utility/groceryCategory").GroceryCategoryPreference[]>;
+  loadGroceryRecipeSources(weekOf: string, itemId: string, shared: boolean): Promise<import("@/types/backend").GroceryRecipeSource[]>;
   loadIngredientConversions(foodIds: string[]): Promise<IngredientConversionCandidate[]>;
   setRecipeFavorite(input: SetRecipeFavoriteInput): Promise<RecipeCardReadModel>;
   saveCustomWorkout(input: SaveCustomWorkoutInput): Promise<MutationOutcome>;

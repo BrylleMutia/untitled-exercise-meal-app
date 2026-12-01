@@ -362,6 +362,8 @@ export type HistoryQuery = {
   weightsCursor?: string;
 };
 
+export type GroceryRecipeSource = { id: string; name: string };
+
 export type NutritionWeekReadModel = {
   weekOf: string;
   mealPlan: MealPlan | null;

@@ -131,14 +131,14 @@ test("inset grocery steppers preserve drafts, units, validation and shared retri
     await expect(page.getByRole("button",{name:"Decrease extra item quantity",exact:true})).toBeDisabled();
     await page.getByRole("button",{name:"Increase extra item quantity",exact:true}).click(); await expect(extra).toHaveValue("2");
     await expect(page.getByRole("listitem",{name:"Stepper added",exact:true})).toHaveCount(0);
-    await extra.fill("0.5"); await expect(page.getByRole("button",{name:"Add custom grocery item",exact:true})).toBeDisabled();
+    await extra.fill("0.5"); await expect(page.getByRole("button",{name:"Add to list",exact:true})).toBeDisabled();
     await extra.fill("1.5");
     for (const size of [100,200]) {
       const style=await page.addStyleTag({content:`html {font-size:${size}% !important}`});
       for (const width of [320,385,445,640,1440]) {await page.setViewportSize({width,height:930});await geometry(page,extra);}
       await style.evaluate(element=>(element as HTMLStyleElement).remove());
     }
-    await page.getByRole("button",{name:"Add custom grocery item",exact:true}).click();
+    await page.getByRole("button",{name:"Add to list",exact:true}).click();
     await expect(page.getByRole("listitem",{name:"Stepper added",exact:true})).toBeVisible();
 
     const invite=await owner.group.command({action:"invite",grocerySharingAcknowledgment:"all-weeks-v1",idempotencyKey:crypto.randomUUID()});
@@ -193,7 +193,7 @@ test("inset grocery steppers preserve drafts, units, validation and shared retri
       await style.evaluate(element=>(element as HTMLStyleElement).remove());
     }
     await expect(page.getByRole("button",{name:"Decrease extra item quantity",exact:true})).toBeDisabled();
-    await page.getByRole("button",{name:"Add extra item",exact:true}).click();
+    await page.getByRole("button",{name:"Add to list",exact:true}).click();
     await expect(page.getByRole("listitem",{name:"Zero shared extra",exact:true})).toBeVisible();
     expect((await peer.group.load(weekOf)).grocery!.items.find(item=>item.name==="Zero shared extra")!.quantity).toBe(0);
   } finally {await context.close();await deleteLocalAccount(account);await deleteLocalAccount(peerAccount);}

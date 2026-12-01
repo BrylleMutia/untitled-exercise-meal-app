@@ -39,6 +39,58 @@ async function connect(a: Awaited<ReturnType<typeof account>>, b: Awaited<Return
 afterAll(async () => { for (const client of clients.reverse()) { const { error } = await client.rpc("delete_account", { p_payload: { idempotencyKey: randomUUID() } }); if (error) throw error; } });
 
 describe("unified grocery ownership", () => {
+  it("looks up all contributing recipes without exposing another shopper's sources", async () => {
+    const owner = await account("Recipe Source Owner");
+    const peer = await account("Recipe Source Peer");
+    const outsider = await account("Recipe Source Outsider");
+    const weekOf = addDays(startOfWeek(todayKey(), 0), 7);
+    const recipes = [
+      { id: `meal-${randomUUID()}`, name: "Egg wraps" },
+      { id: `meal-${randomUUID()}`, name: "Scrambled eggs" },
+    ];
+    const plannedIds: string[] = [];
+    for (const [index, recipe] of recipes.entries()) {
+      await owner.repository.saveRecipe({
+        meal: { ...recipe, servings: 1, complexity: "easy", notes: "Cook the egg and serve.", mealSlots: ["breakfast"], ingredients: [{ foodId: "food-egg", servings: 1 }] },
+        newFoods: [], currentSnapshot: (await owner.repository.load())!, idempotencyKey: randomUUID(),
+      });
+      const id = `planned-${randomUUID()}`;
+      plannedIds.push(id);
+      await owner.repository.addPlannedMeal({
+        plannedMeal: { id, date: addDays(weekOf, index), slot: "breakfast", mealId: recipe.id, label: recipe.name, servings: 1 },
+        currentSnapshot: await owner.context(weekOf), idempotencyKey: randomUUID(),
+      });
+    }
+    await owner.extra(weekOf, "Manual eggs");
+    const grocery = (await owner.context(weekOf)).grocery!;
+    const eggs = grocery.items.find(item => !item.custom && !item.removed)!;
+    const manual = grocery.items.find(item => item.name === "Manual eggs")!;
+    expect(await owner.repository.loadGroceryRecipeSources(weekOf, eggs.id, false)).toEqual(recipes);
+    expect(await owner.repository.loadGroceryRecipeSources(weekOf, manual.id, false)).toEqual([]);
+    expect(await owner.repository.loadGroceryRecipeSources(addDays(weekOf, 7), eggs.id, false)).toEqual([]);
+    expect(await outsider.repository.loadGroceryRecipeSources(weekOf, eggs.id, false)).toEqual([]);
+    await owner.repository.skipPlannedMeal({ id: plannedIds[1], currentSnapshot: await owner.context(weekOf), idempotencyKey: randomUUID() });
+    expect(await owner.repository.loadGroceryRecipeSources(weekOf, eggs.id, false)).toEqual([recipes[0]]);
+
+    await connect(owner, peer);
+    const groupWeek = await owner.group.load(weekOf);
+    const groupId = groupWeek.group!.id;
+    let sharing = groupWeek.grocerySharing!;
+    while (sharing.next) {
+      sharing = (await owner.group.command({ action: "transfer-grocery-week", groupId, ...sharing.next, idempotencyKey: randomUUID() })).sharing!;
+    }
+    const transferred = (await peer.group.load(weekOf)).grocery!.items.find(item => item.sourceOwner === owner.id && item.sourceItemId === eggs.id)!;
+    expect(await peer.repository.loadGroceryRecipeSources(weekOf, transferred.id, true)).toEqual([recipes[0]]);
+    expect(await outsider.repository.loadGroceryRecipeSources(weekOf, transferred.id, true)).toEqual([]);
+    const anonymous = createClient<Database>(url, key, { auth: { persistSession: false } });
+    expect((await anonymous.rpc("get_grocery_recipe_sources", { p_week_of: weekOf, p_item_id: transferred.id, p_shared: true })).error).not.toBeNull();
+
+    const latestGroup = (await owner.group.load(weekOf)).group!;
+    await owner.group.command({ action: "leave", groupId, groupRevision: latestGroup.revision, idempotencyKey: randomUUID() });
+    expect(await owner.repository.loadGroceryRecipeSources(weekOf, transferred.id, true)).toEqual([]);
+    expect(await peer.repository.loadGroceryRecipeSources(weekOf, transferred.id, true)).toEqual([]);
+  }, 90000);
+
   it("keeps future independent requirements synchronized and retains transferred purchases after leaving", async () => {
     const a = await account("Independent Alice"), b = await account("Independent Bea");
     const current = startOfWeek(todayKey(),0);

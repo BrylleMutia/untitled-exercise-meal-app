@@ -75,6 +75,10 @@ test("personal name suggestions fill only the name and tolerate stale and failed
     await page.unroute("**/rest/v1/rpc/get_grocery_name_suggestions");
     await name.fill("brand"); await page.getByRole("option", { name: "Brand UHT milk", exact: true }).click();
     await page.reload(); await expect(name).toHaveValue("Brand UHT milk"); await expect(name).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("textbox", { name: "Quantity", exact: true })).toHaveValue("3.5");
+    await expect(page.getByRole("combobox", { name: "Unit", exact: true })).toHaveValue("kg");
+    const add = page.getByRole("button", { name: "Add to list", exact: true });
+    await expect(add).toBeEnabled();
     let lostResponse = false; const retryKeys: string[] = [];
     await page.route("**/rest/v1/rpc/add_custom_grocery_item", async route => {
       retryKeys.push(route.request().postDataJSON().p_payload.idempotencyKey);
@@ -82,11 +86,11 @@ test("personal name suggestions fill only the name and tolerate stale and failed
       if (!lostResponse && response.ok()) { lostResponse = true; await route.abort(); }
       else await route.fulfill({ response });
     });
-    await page.getByRole("button", { name: "Add custom grocery item", exact: true }).click();
+    await add.click();
     await expect(page.getByRole("listitem", { name: "Brand UHT milk", exact: true })).toHaveCount(2);
     await expect(name).toBeEnabled(); await name.focus();
     await page.getByRole("option", { name: "Brand UHT milk", exact: true }).click();
-    await page.getByRole("button", { name: "Add custom grocery item", exact: true }).click();
+    await add.click();
     await expect(page.getByText("3.5 kg Brand UHT milk added to Dairy.", { exact: true })).toBeVisible();
     await expect(page.getByRole("listitem", { name: "Brand UHT milk", exact: true })).toHaveCount(2); expect(writes).toHaveLength(2);
     expect(retryKeys).toHaveLength(2); expect(retryKeys[0]).toBe(retryKeys[1]);
@@ -111,7 +115,7 @@ test("shared history suggestions remain scoped and Enter selects without adding"
     await name.press("ArrowDown"); await expect(page.getByRole("option", { name: "Group special noodles", exact: true })).toBeVisible(); await name.press("Enter");
     await expect(name).toHaveValue("Group special noodles"); await expect(name).toBeFocused(); expect(writes).toHaveLength(0);
     await page.getByRole("textbox", { name: "Extra item quantity", exact: true }).fill("2");
-    await page.getByRole("button", { name: "Add extra item", exact: true }).click();
+    await page.getByRole("button", { name: "Add to list", exact: true }).click();
     await expect(page.getByText("2 pcs Group special noodles added to Other.", { exact: true })).toBeVisible();
     await expect(page.getByRole("listitem", { name: "Group special noodles", exact: true })).toHaveCount(2); expect(writes).toHaveLength(1);
   } finally { await context.close(); await deleteLocalAccount(b); await deleteLocalAccount(a); }

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import type { GroupGeneration, GroupWeek } from "@/types/cookingGroup";
-import { GenerationSummary } from "./GenerationSummary";
+import { GenerationSummary, GroceryGenerationSummary } from "./GenerationSummary";
 
 vi.mock("@/contexts/AppContext", () => ({ useApp: () => ({ snapshot: { userId: "self" } }) }));
 vi.mock("@/components/ui/Modal", () => ({ Modal: ({ title, titlePlacement, children, footer }: { title: string; titlePlacement: string; children: ReactNode; footer: ReactNode }) => <div data-title-placement={titlePlacement}><h2>{title}</h2>{children}{footer}</div> }));
@@ -42,5 +42,20 @@ describe("generation completion summary", () => {
     const html = render({ ...generation, superseded: true, personalReview: undefined });
     expect(html).toContain("A newer generation supersedes this summary.");
     expect(html).not.toContain("No preference warnings were recorded");
+  });
+  it("renders a collapsed Grocery summary with a dialog trigger for available recipes", () => {
+    const [batch] = generation.batches;
+    const current = { id: batch.recipeId, name: "Renamed", servings: 8, ingredients: [], ownerName: "Alex", ownerId: "self" };
+    const html = renderToStaticMarkup(<GroceryGenerationSummary
+      generation={{ ...generation, batches: [batch, { ...batch, recipeId: "archived", name: "Archived recipe" }] }}
+      recipes={[current, { ...current, id: "archived", archivedAt: generation.createdAt }]}
+    />);
+    expect(html).toMatch(/<details[^>]*><summary/);
+    expect(html).not.toMatch(/<details[^>]*\sopen\b/);
+    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(1);
+    expect(html).toMatch(/<button[^>]*>.*Saved recipe.*<\/button>/);
+    expect(html).toContain("Saved recipe");
+    expect(html).toContain("2 assigned servings");
+    expect(html).toContain("Recipe unavailable");
   });
 });

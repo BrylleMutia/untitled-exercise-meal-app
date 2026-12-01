@@ -53,6 +53,13 @@ set local role authenticated;
 set local "request.jwt.claim.role"='authenticated';
 select lives_ok($$select public.commit_cooking_group_plan(jsonb_build_object('previewId',(select value->>'id' from group_test_state where name='preview'),'acknowledged',true,'idempotencyKey','group-commit'))$$,'group generation commits atomically');
 
+insert into group_test_state values('generated-grocery-item',public.get_cooking_group_week('2026-10-18')#>'{grocery,items,0,id}');
+select is(public.get_grocery_recipe_sources('2026-10-18',(select value#>>'{}' from group_test_state where name='generated-grocery-item'),true),
+  '[{"id":"meal-korean-beef-bowl","name":"Korean Beef Bowl"}]'::jsonb,'shared groceries use the frozen contributing recipe and deduplicate member assignments');
+select is(public.get_grocery_recipe_sources('2026-10-25',(select value#>>'{}' from group_test_state where name='generated-grocery-item'),true),
+  '[]'::jsonb,'a shared source lookup is scoped to the selected week');
+select ok(not has_function_privilege('anon','public.get_grocery_recipe_sources(date,text,boolean)','execute'),'anonymous callers cannot read recipe sources');
+
 select is(jsonb_array_length(public.get_cooking_group_week('2026-10-18')->'cooking'),1,'one current cooking entry for two members');
 select is((public.get_cooking_group_week('2026-10-18')->'cooking'->0->>'portions')::numeric,3::numeric,'shared portions counted once');
 select is((public.get_cooking_group_week('2026-10-18')->'cooking'->0->>'batches')::numeric,1::numeric,'whole batch rounding');
@@ -73,6 +80,8 @@ update public.meals set servings=8,name='Changed live source' where app_id='meal
 set local role authenticated;
 select is((public.get_cooking_group_week('2026-10-18')->'cooking'->0->>'yield')::numeric,4::numeric,'source changes do not rewrite saved cooking yield');
 select is(public.get_cooking_group_week('2026-10-18')->'cooking'->0->>'name','Korean Beef Bowl','saved recipe name remains intact');
+select is(public.get_grocery_recipe_sources('2026-10-18',(select value#>>'{}' from group_test_state where name='generated-grocery-item'),true),
+  '[{"id":"meal-korean-beef-bowl","name":"Korean Beef Bowl"}]'::jsonb,'editing the live recipe does not change shared grocery recipe sources');
 select is((public.get_cooking_group_week('2026-10-18')->'grocery'->>'totalAmountCentavos')::numeric,120550::numeric,'recorded spending unchanged');
 reset role;
 update public.cooking_assignments set recipe_snapshot_row_id=private.cooking_copy_recipe((select row_id from public.meals where app_id='meal-korean-beef-bowl'),'00000000-0000-0000-0000-000000004102') where user_id='00000000-0000-0000-0000-000000004102';

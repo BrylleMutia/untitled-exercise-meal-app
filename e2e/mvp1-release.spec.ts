@@ -287,7 +287,7 @@ test("weekly grocery spending recovers drafts, retries safely, and follows respo
     await previous.click(); await expect(spending.getByText("₱1,250.50", { exact: true })).toBeVisible();
     const item = page.getByRole("combobox", { name: "Extra grocery item name", exact: true });
     await item.fill("Weekly spending extra");
-    const added = nextRpcResponse(page, "add_custom_grocery_item"); await page.getByRole("button", { name: "Add custom grocery item", exact: true }).click(); expect((await added).ok()).toBe(true);
+    const added = nextRpcResponse(page, "add_custom_grocery_item"); await page.getByRole("button", { name: "Add to list", exact: true }).click(); expect((await added).ok()).toBe(true);
     const refresh = nextRpcResponse(page, "regenerate_grocery"); await page.getByRole("button", { name: "Refresh", exact: true }).click(); expect((await refresh).ok()).toBe(true);
     await expect(spending.getByText("₱1,250.50", { exact: true })).toBeVisible();
     await edit.click(); await amount.fill("2500.75");
@@ -304,7 +304,7 @@ test("weekly grocery spending recovers drafts, retries safely, and follows respo
       if (width < 768) expect(quantityBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
       else expect(Math.abs(quantityBox!.y - nameBox!.y)).toBeLessThan(2);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
-      expect(await page.getByRole("button", { name: "Add custom grocery item", exact: true }).evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+      expect(await page.getByRole("button", { name: "Add to list", exact: true }).evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
       if ([320, 595, 768].includes(width)) { await spending.scrollIntoViewIfNeeded(); await page.screenshot({ path: `output/grocery-amount/width-${width}-${info.project.name}.png` }); }
     }
     await page.setViewportSize({ width: info.project.name === "mobile" ? 320 : 973, height: 930 });
@@ -354,7 +354,7 @@ test("grocery quantity edits require save and preserve recoverable revisions", a
     await next.click(); await next.click();
     const name = "Quantity test with a long ingredient name that wraps safely";
     await page.getByRole("combobox", { name: "Extra grocery item name", exact: true }).fill(name);
-    const added = nextRpcResponse(page, "add_custom_grocery_item"); await page.getByRole("button", { name: "Add custom grocery item", exact: true }).click(); expect((await added).ok()).toBe(true);
+    const added = nextRpcResponse(page, "add_custom_grocery_item"); await page.getByRole("button", { name: "Add to list", exact: true }).click(); expect((await added).ok()).toBe(true);
     const row = page.getByRole("listitem", { name, exact: true });
     const edit = row.getByRole("button", { name: `Edit quantity for ${name}`, exact: true });
     const field = row.getByRole("textbox", { name: `Quantity for ${name}`, exact: true });
@@ -475,7 +475,7 @@ test("grocery weeks audit generated recipe quantities and preserve isolated edit
     await page.getByRole("button", { name: "Retry grocery week", exact: true }).click();
     await expect(page.getByText("No groceries for this week", { exact: true })).toBeVisible();
     await extra.fill("Empty week extra"); const added = nextRpcResponse(page, "add_custom_grocery_item");
-    await page.getByRole("button", { name: "Add custom grocery item", exact: true }).click(); expect((await added).ok()).toBe(true);
+    await page.getByRole("button", { name: "Add to list", exact: true }).click(); expect((await added).ok()).toBe(true);
     await expect(page.getByRole("listitem").filter({ hasText: "Empty week extra" })).toBeVisible();
     await page.getByRole("button", { name: "This week", exact: true }).click();
     await expect(navigator).toContainText(formatFullDate(startOfWeek(todayKey()))); await expect(page.getByText("Empty week extra", { exact: true })).not.toBeVisible();
@@ -2278,7 +2278,7 @@ async function freshAccountJourney(browser: Browser, testInfo: import("@playwrig
       expect(fieldWidth).toBeGreaterThan(180);
       expect(await journeyPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     }
-    await journeyPage.getByRole("button", { name: "Add custom grocery item" }).click();
+    await journeyPage.getByRole("button", { name: "Add to list" }).click();
     await expect(journeyPage.getByText(customItem)).toBeVisible();
     await journeyPage.getByRole("button", { name: `Edit quantity for ${customItem}` }).click();
     await journeyPage.getByRole("button", { name: `Increase ${customItem}` }).click();
@@ -2866,11 +2866,11 @@ test.describe("MVP-1 release browser gate", () => {
     const nameField = page.getByRole("combobox", { name: "Extra grocery item name" });
     await nameField.fill(name);
     await context.setOffline(true);
-    await page.getByRole("button", { name: "Add custom grocery item" }).click();
+    await page.getByRole("button", { name: "Add to list" }).click();
     await expect(nameField).toHaveValue(name);
     await expect(page.getByRole("status").filter({ hasText: /offline/i })).toBeVisible();
     await context.setOffline(false);
-    await page.getByRole("button", { name: "Add custom grocery item" }).click();
+    await page.getByRole("button", { name: "Add to list" }).click();
     await expect(page.getByText(name)).toBeVisible();
     const removeButton = page.getByRole("button", { name: `Remove ${name}` });
     if (await removeButton.count()) {
@@ -2919,7 +2919,7 @@ test.describe("MVP-1 release browser gate", () => {
     try {
       await userBPage.goto("/grocery");
       await expect(userBPage.getByText("E2E Private Fixture A")).not.toBeVisible();
-      await expect(userBPage.getByRole("heading", { name: "Grocery" })).toBeVisible();
+      await expect(userBPage.getByRole("heading", { name: "Grocery", level: 1, exact: true })).toBeVisible();
     } finally {
       await userBContext.close();
     }

@@ -11,6 +11,7 @@ import { clearDraft, createDraftEnvelope, draftTtlMs, readDraft, writeDraft } fr
 import { parseGroceryQuantity } from "@/utility/groceryQuantity";
 import { groceryItemOrigin } from "@/utility/groceryItemOrigin";
 import { GroceryQuantityControl } from "./GroceryQuantityControl";
+import { GroceryRecipeSources } from "./GroceryRecipeSources";
 import type { GroceryItem } from "@/types/domain";
 import type { NutritionWeekReadModel } from "@/types/backend";
 
@@ -181,6 +182,7 @@ export function GroceryItemRow({ item, week, disabled, onRefresh, onSavingChange
         </fieldset>
         {origin === "Manual" ? <div className="mt-2"><GroceryCategoryField name={item.name} value={draft.categoryDraft} initialCategory={item.category} groupId={groupId} disabled={locked} onChange={categoryDraft => setDraft({ ...draft, categoryDraft, saveKey: newKey() })} /></div> : null}
         {showPlanQuantity ? <p className="mt-1 break-words text-xs text-muted">Plan quantity: {item.generatedQuantity} {cookingUnitLabel(item.unit, item.quantity)}</p> : null}
+        {origin === "Generated" ? <GroceryRecipeSources key={`${saveScope}:${revision}`} weekOf={week.weekOf} itemId={item.id} shared={Boolean(groupId)} /> : null}
       </form> : <div className="flex min-w-0 items-center gap-1">
         <span className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-white px-2 text-sm font-extrabold tabular-nums [overflow-wrap:anywhere]"><span className="min-w-0">{item.quantity}</span><span className="shrink-0 text-xs font-bold text-muted">{cookingUnitLabel(item.unit, item.quantity)}</span></span>
         <button ref={edit} type="button" disabled={locked} onClick={() => { setFailed(false); setDraft({ value: String(item.quantity), revision, calendarRevision, listId, saveKey: newKey() }); }} aria-label={`Edit quantity for ${item.name}`} className={iconClass}><Pencil className="h-4 w-4" aria-hidden /></button>

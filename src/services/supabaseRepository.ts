@@ -47,6 +47,7 @@ import type {
   ExportOutcome,
   FinishSessionInput,
   GroceryMutationInput,
+  GroceryRecipeSource,
   MutationOutcome,
   ConflictDetails,
   NotificationPreferenceInput,
@@ -447,6 +448,17 @@ export class SupabaseSnapshotRepository implements SnapshotRepository {
   loadGroceryNameSuggestions(query: string, groupId?: string) { return loadGroceryNameSuggestions(this.client, query, groupId); }
 
   loadGroceryCategoryPreferences(groupId?: string) { return loadGroceryCategoryPreferences(this.client, groupId); }
+
+  async loadGroceryRecipeSources(weekOf: string, itemId: string, shared: boolean): Promise<GroceryRecipeSource[]> {
+    const { data, error } = await this.client.rpc("get_grocery_recipe_sources", { p_week_of: weekOf, p_item_id: itemId, p_shared: shared });
+    if (error || !Array.isArray(data)) throw new Error("Recipe sources could not be loaded.");
+    return data.map(recipe => {
+      if (!recipe || typeof recipe !== "object" || Array.isArray(recipe) || typeof recipe.id !== "string" || typeof recipe.name !== "string") {
+        throw new Error("Recipe sources could not be loaded.");
+      }
+      return { id: recipe.id, name: recipe.name };
+    });
+  }
 
   loadIngredientConversions(foodIds: string[]) {
     return loadIngredientConversions(this.client, foodIds);

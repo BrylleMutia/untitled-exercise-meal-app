@@ -7,23 +7,24 @@ import { classifyGroceryName, normalizeGroceryName, type GroceryCategoryDraft, t
 import { cookingUnits, cookingUnitLabel } from "@/utility/cookingUnits";
 
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, Plus, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
 import { Card } from "@/components/ui/Card";
 import { HelpPopover } from "@/components/ui/HelpPopover";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { EmptyState } from "@/components/EmptyState";
 import { GroceryQuantityControl } from "@/components/GroceryQuantityControl";
+import { GroceryAddControls } from "@/components/GroceryAddControls";
 import { parseGroceryQuantity } from "@/utility/groceryQuantity";
 import { GroceryItemRow } from "@/components/GroceryItemRow";
+import { GroceryListView } from "@/components/GroceryListView";
 import { GroceryTotalAmount } from "@/components/GroceryTotalAmount";
 import { useNutritionWeek } from "@/components/nutrition/useNutritionWeek";
 import { startOfWeek, todayKey } from "@/utility/dates";
 import type { NutritionWeekReadModel } from "@/types/backend";
 import type { GroceryCategory } from "@/types/domain";
 import { clearDraft, createDraftEnvelope, draftTtlMs, readDraft, writeDraft } from "@/services/draftStore";
-
-const categories: GroceryCategory[] = ["Produce", "Protein", "Dairy", "Grains", "Pantry", "Other"];
 
 import { CookingGroupSurface } from "@/components/cooking/CookingGroupSurface";
 
@@ -152,16 +153,9 @@ function GroceryWeek({ week, disabled, onRefresh, onSavingChange }: { week: Nutr
           if (normalizeGroceryName(next) !== normalizeGroceryName(name)) setCategoryDraft(undefined);
           setSubmission(undefined); setName(next);
         }} />
-        <div className="ml-auto flex min-w-0 max-w-full flex-1 basis-full flex-wrap items-start justify-end gap-2 md:basis-auto md:max-w-[26rem]">
-        <GroceryQuantityControl size="large" value={quantity} onChange={value => { suppressDraftWriteRef.current = false; setQuantity(value); setSubmission(undefined); }} label="Quantity" decreaseLabel="Decrease extra item quantity" increaseLabel="Increase extra item quantity" minimum={1} unit={unit} disabled={disabled || !draftReady} className="min-w-0 flex-1 basis-56" unitControl={<select value={unit === "L" ? "l" : unit} onChange={event => { suppressDraftWriteRef.current = false; setUnit(event.target.value); setSubmission(undefined); }} className="input !h-[48px] !min-h-[48px] !w-[76px] !px-[4px] !text-sm leading-none" aria-label="Unit">
-          {["pcs", ...cookingUnits.filter(u => u !== "piece")].map(u => <option key={u} value={u}>{cookingUnitLabel(u)}</option>)}
-        </select>} />
-        <Button
-          className="!min-h-12 !px-4"
-          aria-label="Add custom grocery item"
-          aria-busy={extraSaving}
-          disabled={disabled || extraSaving || !draftReady || !name.trim() || parsedQuantity === null}
-          onClick={async () => {
+        <GroceryAddControls className="ml-auto max-w-full flex-1 basis-full md:basis-[24rem] md:max-w-[26rem]" saving={extraSaving} button={{
+          disabled: disabled || extraSaving || !draftReady || !name.trim() || parsedQuantity === null,
+          onClick: async () => {
             if (parsedQuantity === null || extraSubmitting.current) return;
             extraSubmitting.current = true; setExtraSaving(true); onSavingChange(true);
             try {
@@ -178,64 +172,44 @@ function GroceryWeek({ week, disabled, onRefresh, onSavingChange }: { week: Nutr
               requestAnimationFrame(() => extraName.current?.focus());
             } finally { extraSubmitting.current = false; setExtraSaving(false); onSavingChange(false); }
 
-          }}
-        >
-          {extraSaving ? <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
-        </Button>
-        </div>
+          },
+        }}>
+          <GroceryQuantityControl size="large" value={quantity} onChange={value => { suppressDraftWriteRef.current = false; setQuantity(value); setSubmission(undefined); }} label="Quantity" decreaseLabel="Decrease extra item quantity" increaseLabel="Increase extra item quantity" minimum={1} unit={unit} disabled={disabled || !draftReady} unitControl={<select value={unit === "L" ? "l" : unit} onChange={event => { suppressDraftWriteRef.current = false; setUnit(event.target.value); setSubmission(undefined); }} className="input !h-[48px] !min-h-[48px] !w-[76px] !px-[4px] !text-sm leading-none" aria-label="Unit">
+            {["pcs", ...cookingUnits.filter(u => u !== "piece")].map(u => <option key={u} value={u}>{cookingUnitLabel(u)}</option>)}
+          </select>} />
+        </GroceryAddControls>
       </div>
       {submission && error?.code === "stale_version" ? <button type="button" disabled={disabled} className="min-h-[44px] text-sm font-bold underline" onClick={() => { setSubmission(undefined); actions.clearError(); }}>Review latest list before adding</button> : null}
       <div className="mt-2"><GroceryCategoryField initialCategory={submission?.choice.category} refreshKey={list?.revision} name={name} value={categoryDraft} onChange={value => { setCategoryDraft(value); setSubmission(undefined); }} disabled={disabled || !draftReady} onResolve={(category, nameKey) => setResolvedCategory({ category, nameKey })} /></div>
     </fieldset>
   );
 
-  if (!list || list.items.length === 0) {
-    return (
-      <div className="grid gap-4 pb-4">
-        <EmptyState
-          title="No groceries for this week"
-          message="Plan meals for this week in Nutrition, or add an extra item below."
-        />
-        <Card tone="mint">
-          <div className="flex items-center justify-between gap-2"><h2 className="font-extrabold">Add an extra item</h2><HelpPopover title="Extra grocery items"><p>Add items outside your meal plan, such as household supplies. Your recoverable draft stays available while the latest list is unavailable.</p></HelpPopover></div>
-          {customItemEditor}
-        </Card>
-      </div>
-    );
-  }
-
-  const visible = list.items.filter((item) => !item.removed);
+  const hasItems = list?.items.some(item => !item.removed);
 
   return (
     <div className="grid gap-4 pb-4">
-      <Card tone="mint">
+      <GroceryListView userId={userId} weekOf={week.weekOf} items={list?.items ?? []} disabled={disabled}
+        renderItem={item => <GroceryItemRow key={item.id} item={item} week={week} disabled={disabled} onRefresh={onRefresh} onSavingChange={onSavingChange} />}
+        empty={<><EmptyState title="No groceries for this week" message="Plan meals for this week in Nutrition, or add an extra item below." />
+          <Card tone="mint">
+            <div className="flex items-center justify-between gap-2"><h2 className="font-extrabold">Add an extra item</h2><HelpPopover title="Extra grocery items"><p>Add items outside your meal plan, such as household supplies. Your recoverable draft stays available while the latest list is unavailable.</p></HelpPopover></div>
+            {customItemEditor}
+          </Card></>}
+        renderHeader={filter => <Card tone="mint">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-1"><h2 data-grocery-heading tabIndex={-1} className="font-extrabold">Grocery list</h2><HelpPopover title="Grocery list"><p>This list comes from the selected week&apos;s planned meals, with recipe quantities scaled by planned servings divided by recipe yield. Skipped meals and unmeasured garnishes are excluded.</p><p>Checked items, quantity edits, removals, extra items, and recorded spending stay with this week. Refresh recalculates the plan quantities while preserving your adjustments.</p></HelpPopover></div>
           </div>
-          <Button variant="soft" className="!min-h-11 !px-3 text-xs" disabled={disabled} onClick={() => actions.regenerateGrocery(week)}>
-            <RefreshCw className="h-4 w-4" aria-hidden /> Refresh
-          </Button>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            {filter}
+            <IconButton label="Refresh" tooltip="Refresh" size="compact" disabled={disabled} onClick={() => actions.regenerateGrocery(week)}>
+              <RefreshCw className="h-5 w-5" aria-hidden />
+            </IconButton>
+          </div>
         </div>
 
-        {customItemEditor}
-      </Card>
-
-      <div className="grid min-w-0 grid-cols-1 gap-3">
-        {categories.map((category) => {
-          const items = visible.filter((i) => i.category === category);
-          if (items.length === 0) return null;
-          return (
-            <Card key={category} className="!p-[16px]">
-              <h3 className="font-extrabold">{category}</h3>
-              <ul className="mt-2 grid gap-1">
-                {items.map(item => <GroceryItemRow key={item.id} item={item} week={week} disabled={disabled} onRefresh={onRefresh} onSavingChange={onSavingChange} />)}
-              </ul>
-            </Card>
-          );
-        })}
-      </div>
-
+        {hasItems ? customItemEditor : null}
+      </Card>} />
     </div>
   );
 }

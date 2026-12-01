@@ -38,6 +38,6 @@ describe("shared groceries on an HTTP LAN preview", () => {
     const html = renderToStaticMarkup(<GroupGrocery week={week} refresh={vi.fn()} onSavingChange={vi.fn()} />);
     expect(html).toContain("Grocery list");
     expect(html).toContain("Rice");
-    expect(html).toContain('aria-label="Add extra item"');
+    expect(html).toContain("Add to list");
   });
 });

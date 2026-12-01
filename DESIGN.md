@@ -1203,9 +1203,12 @@ Interactive controls and selected text do not toggle the row. Card-wide checking
 pauses during editing, while the native checkbox remains available when unlocked.
 The list item keeps its semantics without a second tab stop; keyboard users use
 the checkbox. Loading and pending mutations disable both activation paths.
-The quantity stepper, unit selector and Add button share a 48px height in both
-extra-item forms. They align horizontally at normal mobile widths, with wrapping
-retained for narrow or enlarged-text layouts. Row editors keep their 44px controls.
+The quantity stepper, unit selector and Add to list button have a 48px minimum
+height in both extra-item forms. The button shows a cart-plus icon before the
+label and replaces the icon with a spinner while saving. When space is limited,
+the button moves below quantity and unit and fills the form width. Row editors
+keep their 44px controls. Generated item editors show any contributing recipe
+names as read-only text.
 Manual shared rows show “Added by {name}” when the original adder is a current
 member with a known profile name. They omit “adjusted by you”; unknown adders
 have no attribution line. Carried-week provenance remains visible alongside it.
@@ -1218,8 +1221,24 @@ invalid, saving, offline/retry, recovered-draft and stale-review feedback. Focus
 enters the field and returns to Edit after confirmation or cancel; Escape
 cancels. Review latest amount acknowledges refreshed data without replacing the
 user's input. Amounts carried after calendar regrouping identify their original
-week and request review. Grocery's Refresh action keeps the existing refresh
-icon and recalculates quantities while preserving edits and recorded spending.
+week and request review. The 44px Refresh icon button has an accessible name
+and tooltip. Refresh recalculates quantities while preserving edits and
+recorded spending.
+
+The Filter and sort icon button sits beside Refresh on personal and shared
+Grocery lists. The modal uses a labeled name search, status and source
+selectors, category toggle buttons, and a sort selector. Apply saves the
+week's view on this browser. Reset
+changes the modal draft and Cancel keeps the applied view. The list shows the
+visible count against the total when filtered. A no-match result offers an
+immediate reset, while a genuinely empty week keeps its add-item guidance.
+Category cards stay in place and sort their items internally. Focus returns to
+the trigger when the dialog closes and moves to a visible item when a confirmed
+change removes the focused item from the filtered results.
+
+The mint Generation summary card sits below Grocery list on the shared view.
+It starts collapsed and expands to show saved per-recipe batch, assigned serving,
+and leftover counts. Available recipes open the recipe overview modal on Grocery.
 
 ## Shared UI Component Inventory
 

@@ -1,10 +1,13 @@
 "use client";
-import type { RefObject } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
 import { GenerationSuccessAnimation } from "./GenerationSuccessAnimation";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { RecipeCover } from "@/components/nutrition/RecipeCover";
+import { RecipeDetailsModal } from "@/components/nutrition/RecipeDetailsModal";
 import type { GroupGeneration, GroupWeek } from "@/types/cookingGroup";
 import { formatFullDate } from "@/utility/dates";
 
@@ -25,4 +28,44 @@ export function LastGenerated({ generation }: { generation: GroupGeneration | nu
   if (!generation) return null;
   const date = new Date(generation.createdAt).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" });
   return <p className="mt-1 text-xs text-ink-soft">Recent: {generation.generatedBy}, {date}</p>;
+}
+
+export function GroceryGenerationSummary({ generation, recipes }: {
+  generation: GroupGeneration;
+  recipes: GroupWeek["recipes"];
+}) {
+  const heading = useId();
+  const recipeTrigger = useRef<HTMLButtonElement>(null);
+  const [recipeId, setRecipeId] = useState<string | null>(null);
+  const available = new Set(recipes.filter(recipe => !recipe.archivedAt).map(recipe => recipe.id));
+  return <><Card tone="mint" role="region" aria-labelledby={heading}>
+    <details className="group min-w-0">
+      <summary className="list-none cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-500 [&::-webkit-details-marker]:hidden">
+        <h2 id={heading} className="flex min-h-11 min-w-0 items-center justify-between gap-2 font-extrabold">
+          Generation summary
+          <ChevronDown className="h-5 w-5 shrink-0 group-open:rotate-180" aria-hidden />
+        </h2>
+      </summary>
+      {generation.batches.length ? <ul className="mt-2 grid min-w-0 divide-y divide-ink/10">
+        {generation.batches.map(batch => {
+          const content = <span className="grid min-w-0 gap-1">
+            <span className="break-words text-sm font-bold [overflow-wrap:anywhere]">{batch.name}</span>
+            <span className="text-xs text-ink-soft">{batch.batches} {batch.batches === 1 ? "batch" : "batches"} · {batch.portions} assigned {batch.portions === 1 ? "serving" : "servings"} · {batch.leftovers} leftover {batch.leftovers === 1 ? "serving" : "servings"}</span>
+          </span>;
+          return <li key={`${batch.recipeId}:${batch.recipeRevision ?? 1}`} className="min-w-0 py-1">
+            {available.has(batch.recipeId)
+              ? <button type="button" aria-haspopup="dialog" onClick={event => {
+                recipeTrigger.current = event.currentTarget;
+                setRecipeId(batch.recipeId);
+              }} className="flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl px-2 py-2 text-left hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-lav-500">
+                {content}<ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+              </button>
+              : <div className="grid min-h-11 gap-1 px-2 py-2">{content}<span className="text-xs text-ink-soft">Recipe unavailable</span></div>}
+          </li>;
+        })}
+      </ul> : <p className="mt-2 text-sm text-ink-soft">No recipes recorded for this generation.</p>}
+    </details>
+  </Card>
+    {recipeId ? <RecipeDetailsModal key={recipeId} recipeId={recipeId} returnFocus={recipeTrigger} onClose={() => setRecipeId(null)} /> : null}
+  </>;
 }
